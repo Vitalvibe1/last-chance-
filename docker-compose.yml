@@ -1,0 +1,80 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  AI Agent Stack — Docker Compose
+#  Deploy on: Railway · Render · DigitalOcean · Hetzner · any Linux VPS
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Ollama — local model server ─────────────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    # Uncomment the lines below if your VPS has an NVIDIA GPU:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # ── Ollama model puller — runs once, pulls default model ───────────────────
+  ollama-init:
+    image: curlimages/curl:latest
+    container_name: ollama-init
+    depends_on:
+      - ollama
+    restart: "no"
+    entrypoint: >
+      sh -c "
+        sleep 10 &&
+        curl -s http://ollama:11434/api/pull -d '{\"name\":\"llama3.2:3b\"}' &&
+        echo 'Model pulled!'
+      "
+
+  # ── Open WebUI — chat frontend + RAG + agents ───────────────────────────────
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    ports:
+      - "8080:8080"
+    volumes:
+      - webui_data:/app/backend/data
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - WEBUI_AUTH=False
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:-changeme}
+      # ── NVIDIA NIM (uncomment after adding key to .env) ──
+      # - OPENAI_API_BASE_URL=https://integrate.api.nvidia.com/v1
+      # - OPENAI_API_KEY=${NVIDIA_API_KEY}
+
+  # ── Flowise — visual no-code multi-agent builder ───────────────────────────
+  flowise:
+    image: flowiseai/flowise:latest
+    container_name: flowise
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - flowise_data:/root/.flowise
+    environment:
+      - PORT=3000
+      - FLOWISE_USERNAME=${FLOWISE_USERNAME:-admin}
+      - FLOWISE_PASSWORD=${FLOWISE_PASSWORD:-changeme}
+
+volumes:
+  ollama_data:
+  webui_data:
+  flowise_data:

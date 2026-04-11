@@ -1,0 +1,45 @@
+{
+  "name": "AI Agent Stack",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-22.04",
+
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.11"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+
+  "forwardPorts": [8080, 11434, 3000, 7860],
+  "portsAttributes": {
+    "8080": { "label": "Open WebUI", "onAutoForward": "openBrowser" },
+    "11434": { "label": "Ollama API" },
+    "3000": { "label": "Flowise" },
+    "7860": { "label": "Gradio / CrewAI UI" }
+  },
+
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "github.copilot"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  },
+
+  "remoteEnv": {
+    "OLLAMA_HOST": "0.0.0.0",
+    "WEBUI_AUTH": "False"
+  }
+}
